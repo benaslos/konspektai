@@ -19,7 +19,20 @@ label{font-size:13px;color:var(--muted);display:flex;gap:6px;align-items:center}
 <label><input type="checkbox" id="rem" checked> Prisiminti šiame įrenginyje</label>
 <button type="submit">Atidaryti</button><div class="err" id="err"></div></form></div>
 <script>
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator) {
+  const had = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.register('sw.js').then(r => { r.update(); setInterval(() => r.update().catch(() => {}), 15 * 60 * 1000); }).catch(() => {});
+  // Kai įdiegiama nauja versija: prisijungimo lange - perkrauti iš karto, atidarytoje svetainėje - parodyti mygtuką.
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!had || window.__swr) return; window.__swr = 1;
+    if (document.getElementById('gate')) { location.reload(); return; }
+    const b = document.createElement('div');
+    b.style.cssText = 'position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:99999;background:#12332b;color:#fff;border-radius:12px;padding:10px 12px;display:flex;gap:10px;align-items:center;justify-content:space-between;font:14px system-ui;box-shadow:0 6px 24px rgba(0,0,0,.35)';
+    b.id = 'swupd'; b.innerHTML = '<span>Yra nauja konspektų versija.</span><button style="font:600 14px system-ui;padding:8px 12px;border-radius:8px;border:0;background:#5cc7a8;color:#0f1714;cursor:pointer">Atnaujinti</button>';
+    b.querySelector('button').onclick = () => location.reload();
+    document.body.appendChild(b);
+  });
+}
 const SALT = "hYVMTaTbF3OQxSX9WmGeEg==", ITER = 200000;
 const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 async function derive(pw){
